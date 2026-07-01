@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>game world — Thư viện game Unity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0E14;
+    --bg-2:#10141D;
+    --surface:#151A24;
+    --surface-2:#1C222E;
+    --line: #262D3B;
+    --text:#E8ECF1;
+    --muted:#8892A6;
+    --cyan:#4CE0D2;
+    --magenta:#FF4D8D;
+    --amber:#FFB84D;
+    --shadow: 0 20px 40px -20px rgba(0,0,0,.6);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(76,224,210,.08), transparent 60%),
+      radial-gradient(1000px 500px at 100% 0%, rgba(255,77,141,.07), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Space Grotesk', sans-serif;
+    min-height:100%;
+    padding-bottom:80px;
+  }
+  ::selection{ background: var(--cyan); color:#08141A; }
+
+  /* ---------- Header ---------- */
+  header{
+    padding:56px 6vw 28px;
+    border-bottom:1px solid var(--line);
+    position:relative;
+    overflow:hidden;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:.18em;
+    color:var(--cyan);
+    text-transform:uppercase;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:18px;
+  }
+  .eyebrow .dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--magenta);
+    box-shadow:0 0 10px var(--magenta);
+    animation:blink 1.6s steps(1) infinite;
+  }
+  @keyframes blink{ 50%{opacity:.25;} }
+  h1{
+    font-family:'Press Start 2P', monospace;
+    font-size:clamp(26px, 4.4vw, 52px);
+    line-height:1.35;
+    letter-spacing:.01em;
+    text-shadow: 0 0 24px rgba(76,224,210,.25);
+  }
+  h1 span{ color:var(--cyan); }
+  .subtitle{
+    margin-top:18px;
+    max-width:560px;
+    color:var(--muted);
+    font-size:15px;
+    line-height:1.6;
+  }
+  .stats{
+    display:flex; gap:28px; margin-top:32px; flex-wrap:wrap;
+    font-family:'JetBrains Mono', monospace;
+  }
+  .stats div{ font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em;}
+  .stats strong{ display:block; font-family:'Space Grotesk',sans-serif; font-size:24px; color:var(--text); font-weight:700; margin-bottom:2px;}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    padding:28px 6vw 0;
+    display:flex; gap:14px; flex-wrap:wrap; align-items:center;
+  }
+  .search{
+    flex:1 1 260px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 16px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .search input{
+    background:none; border:none; outline:none; color:var(--text);
+    font-family:'Space Grotesk',sans-serif; font-size:14px; width:100%;
+  }
+  .search input::placeholder{ color:var(--muted); }
+  .search svg{ flex-shrink:0; opacity:.6; }
+  .tag-filters{ display:flex; gap:8px; flex-wrap:wrap; }
+  .tag-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; text-transform:uppercase; letter-spacing:.06em;
+    padding:9px 14px; border-radius:999px;
+    border:1px solid var(--line);
+    background:var(--surface);
+    color:var(--muted);
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .tag-btn:hover{ border-color:var(--cyan); color:var(--text); }
+  .tag-btn.active{ background:var(--cyan); color:#06131A; border-color:var(--cyan); font-weight:700; }
+
+  /* ---------- Grid ---------- */
+  .grid{
+    padding:32px 6vw 0;
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));
+    gap:22px;
+  }
+  .empty-state{
+    padding:60px 6vw;
+    text-align:center;
+    color:var(--muted);
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    display:none;
+  }
+
+  .cart{
+    background:linear-gradient(180deg, var(--surface-2), var(--surface));
+    border:1px solid var(--line);
+    border-radius:14px;
+    overflow:hidden;
+    cursor:pointer;
+    position:relative;
+    transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    display:flex; flex-direction:column;
+  }
+  .cart:hover{
+    transform:translateY(-6px);
+    border-color:var(--cyan);
+    box-shadow: var(--shadow), 0 0 0 1px rgba(76,224,210,.25);
+  }
+  .cart:focus-visible{
+    outline:2px solid var(--cyan); outline-offset:3px;
+  }
+  .cart-notch{
+    position:absolute; top:0; left:20px; width:44px; height:10px;
+    background:var(--bg);
+    border-radius:0 0 8px 8px;
+    z-index:2;
+  }
+  .cart-art{
+    aspect-ratio:16/10;
+    position:relative;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Press Start 2P', monospace;
+    font-size:13px;
+    color:#08141A;
+    overflow:hidden;
+  }
+  .cart-art img{ width:100%; height:100%; object-fit:cover; }
+  .cart-art .fallback-letter{ font-size:40px; opacity:.85; }
+  .cart-art::after{
+    content:"";
+    position:absolute; inset:0;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.12) 0 2px, transparent 2px 4px);
+    pointer-events:none;
+  }
+  .play-badge{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(8,14,20,0);
+    transition:background .18s ease;
+  }
+  .cart:hover .play-badge{ background:rgba(8,14,20,.35); }
+  .play-badge svg{
+    opacity:0; transform:scale(.7);
+    transition:all .18s ease;
+    filter:drop-shadow(0 4px 12px rgba(0,0,0,.5));
+  }
+  .cart:hover .play-badge svg{ opacity:1; transform:scale(1); }
+
+  .cart-body{ padding:16px 16px 18px; flex:1; display:flex; flex-direction:column; gap:8px; }
+  .cart-title{ font-size:15px; font-weight:700; }
+  .cart-meta{ display:flex; gap:8px; flex-wrap:wrap; }
+  .cart-tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px; text-transform:uppercase; letter-spacing:.06em;
+    color:var(--muted); border:1px solid var(--line); border-radius:999px;
+    padding:3px 9px;
+  }
+  .cart-desc{ font-size:12.5px; color:var(--muted); line-height:1.5; margin-top:2px; }
+
+  /* ---------- Player overlay ---------- */
+  .player-overlay{
+    position:fixed; inset:0; z-index:100;
+    background:#000;
+    display:none;
+    flex-direction:column;
+  }
+  .player-overlay.open{ display:flex; }
+  .player-bar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 20px;
+    background:var(--bg-2);
+    border-bottom:1px solid var(--line);
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+  }
+  .player-bar .left{ display:flex; align-items:center; gap:12px; color:var(--muted); }
+  .player-bar .title-now{ color:var(--text); font-weight:600; font-size:13px; font-family:'Space Grotesk',sans-serif;}
+  .close-btn{
+    background:var(--surface); border:1px solid var(--line); color:var(--text);
+    padding:8px 14px; border-radius:8px; cursor:pointer;
+    font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.05em;
+    display:flex; align-items:center; gap:6px;
+    transition:all .15s;
+  }
+  .close-btn:hover{ border-color:var(--magenta); color:var(--magenta); }
+  .player-frame-wrap{ flex:1; position:relative; background:#000; }
+  .player-frame-wrap iframe{ width:100%; height:100%; border:none; display:block; }
+  .boot-screen{
+    position:absolute; inset:0;
+    background:#000;
+    display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px;
+    animation: flicker 1.4s ease forwards;
+  }
+  .boot-screen .boot-text{
+    font-family:'Press Start 2P', monospace;
+    font-size:13px; color:var(--cyan);
+    text-shadow:0 0 12px rgba(76,224,210,.6);
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes flicker{
+    0%{ opacity:1; }
+    92%{ opacity:1; }
+    100%{ opacity:0; visibility:hidden; }
+  }
+  .missing-game{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    flex-direction:column; gap:10px; text-align:center; padding:0 24px;
+    color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:13px;
+  }
+  .missing-game strong{ color:var(--text); font-family:'Space Grotesk',sans-serif; font-size:16px; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.001ms !important; transition-duration:.001ms !important; }
+  }
+
+  footer{
+    padding:40px 6vw 0;
+    color:var(--muted);
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    line-height:1.7;
+  }
+  footer a{ color:var(--cyan); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow"><span class="dot"></span> UNITY</div>
+  <div class="eyebrow"><span class="dot"></span> UNREAL</div>
+  <h1>game world<span>_</span></h1>
+  <p class="subtitle">Thư viện game Unity của riêng bạn. Nhấn vào một băng game để nạp và chơi ngay.</p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="toolbar">
+  <div class="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="searchInput" placeholder="Tìm game theo tên...">
+  </div>
+  <div class="tag-filters" id="tagFilters"></div>
+</div>
+
+<div class="grid" id="grid"></div>
+<div class="empty-state" id="emptyState">// KHÔNG TÌM THẤY BĂNG GAME NÀO PHÙ HỢP</div>
+
+
+
+<!-- ================= PLAYER OVERLAY ================= -->
+<div class="player-overlay" id="playerOverlay">
+  <div class="player-bar">
+    <div class="left">
+      <button class="close-btn" id="closeBtn">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        VỀ KỆ BĂNG
+      </button>
+      <span class="title-now" id="nowPlayingTitle"></span>
+    </div>
+    <div class="right" id="fpsHint">ESC để thoát</div>
+  </div>
+  <div class="player-frame-wrap" id="frameWrap">
+    <div class="boot-screen" id="bootScreen">
+      <div class="boot-text">ĐANG NẠP BĂNG GAME...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+const GAMES = [
+  {
+    id: "demo-1",
+    title: "Game hành động",
+    path: "games/demo-1/demo-1.rar",
+    thumbnail: "games/demo-1/thumbnail.png",
+    tag: "Hành động",
+    desc: "Nhấp để tải game về máy (file .rar)",
+    isDownload: true
+  },
+  {
+    id: "demo-2",
+    title: "Game cờ vua",
+    path: "https://github.com/baomq24ite012/chess.git",
+    thumbnail: "games/demo-2/thumbnail.png",
+    tag: "trí tuệ",
+    desc: "chưa xong, có thể coi trước trong git",
+    isDownload: true
+  }
+];
+
+const palette = ["#4CE0D2","#FF4D8D","#FFB84D","#8B7CF6","#4CAF88"];
+function colorFor(id){
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return palette[h % palette.length];
+}
+
+const grid = document.getElementById('grid');
+const emptyState = document.getElementById('emptyState');
+const statsEl = document.getElementById('stats');
+const tagFiltersEl = document.getElementById('tagFilters');
+const searchInput = document.getElementById('searchInput');
+
+let activeTag = "Tất cả";
+let searchTerm = "";
+
+function renderStats(){
+  statsEl.innerHTML = `
+    <div><strong>${GAMES.length}</strong>Băng game</div>
+    <div><strong>${new Set(GAMES.map(g=>g.tag)).size}</strong>Thể loại</div>
+  `;
+}
+
+function renderTagFilters(){
+  const tags = ["Tất cả", ...new Set(GAMES.map(g => g.tag))];
+  tagFiltersEl.innerHTML = tags.map(t =>
+    `<button class="tag-btn ${t===activeTag?'active':''}" data-tag="${t}">${t}</button>`
+  ).join('');
+  tagFiltersEl.querySelectorAll('.tag-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      activeTag = btn.dataset.tag;
+      renderTagFilters();
+      renderGrid();
+    });
+  });
+}
+
+function renderGrid(){
+  const filtered = GAMES.filter(g=>{
+    const matchesTag = activeTag === "Tất cả" || g.tag === activeTag;
+    const matchesSearch = g.title.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesTag && matchesSearch;
+  });
+
+  grid.innerHTML = filtered.map(g => {
+    const c = colorFor(g.id);
+    const art = g.thumbnail
+      ? `<img src="${g.thumbnail}" alt="${g.title}" loading="lazy">`
+      : `<span class="fallback-letter">${g.title.trim().charAt(0).toUpperCase() || "?"}</span>`;
+    return `
+    <article class="cart" tabindex="0" role="button" aria-label="Chơi ${g.title}" data-id="${g.id}">
+      <div class="cart-notch"></div>
+      <div class="cart-art" style="background:${c}">
+        ${art}
+        <div class="play-badge">
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="white"><polygon points="6,4 20,12 6,20"/></svg>
+        </div>
+      </div>
+      <div class="cart-body">
+        <div class="cart-title">${g.title}</div>
+        <div class="cart-meta"><span class="cart-tag">${g.tag}</span></div>
+        <div class="cart-desc">${g.desc || ''}</div>
+      </div>
+    </article>`;
+  }).join('');
+
+  emptyState.style.display = filtered.length ? 'none' : 'block';
+
+  grid.querySelectorAll('.cart').forEach(card=>{
+    const launch = ()=> openGame(card.dataset.id);
+    card.addEventListener('click', launch);
+    card.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); launch(); } });
+  });
+}
+
+searchInput.addEventListener('input', e=>{
+  searchTerm = e.target.value;
+  renderGrid();
+});
+
+/* ---------------- Player ---------------- */
+const overlay = document.getElementById('playerOverlay');
+const frameWrap = document.getElementById('frameWrap');
+const nowPlayingTitle = document.getElementById('nowPlayingTitle');
+const closeBtn = document.getElementById('closeBtn');
+let currentIframe = null;
+
+function openGame(id){
+  const game = GAMES.find(g => g.id === id);
+  if (!game) return;
+
+  // Nếu là game cần tải về (file .exe)
+  if (game.isDownload) {
+    window.open(game.path, '_blank');
+    return;
+  }
+
+  nowPlayingTitle.textContent = game.title;
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  frameWrap.innerHTML = `<div class="boot-screen"><div class="boot-text">ĐANG NẠP BĂNG GAME...</div></div>`;
+
+  // Kiểm tra xem file build có tồn tại không trước khi nạp iframe
+  fetch(game.path, { method: 'HEAD' })
+    .then(res => {
+      if (!res.ok) throw new Error('missing');
+      loadFrame(game);
+    })
+    .catch(() => showMissing(game));
+}
+
+function loadFrame(game){
+  const iframe = document.createElement('iframe');
+  iframe.src = game.path;
+  iframe.allow = "autoplay; fullscreen; gamepad; xr-spatial-tracking";
+  iframe.setAttribute('allowfullscreen', 'true');
+  frameWrap.appendChild(iframe);
+  currentIframe = iframe;
+  setTimeout(()=>{
+    const boot = frameWrap.querySelector('.boot-screen');
+    if (boot) boot.remove();
+  }, 1200);
+}
+
+function showMissing(game){
+  frameWrap.innerHTML = `
+    <div class="missing-game">
+      <strong>Chưa tìm thấy build cho "${game.title}"</strong>
+      <span>Kỳ vọng file tại: <code>${game.path}</code></span>
+      </div>`;
+}
+
+function closePlayer(){
+  overlay.classList.remove('open');
+  document.body.style.overflow = '';
+  frameWrap.innerHTML = '';
+  currentIframe = null;
+}
+
+closeBtn.addEventListener('click', closePlayer);
+document.addEventListener('keydown', e=>{
+  if (e.key === 'Escape' && overlay.classList.contains('open')) closePlayer();
+});
+
+renderStats();
+renderTagFilters();
+renderGrid();
+</script>
+
+</body>
+</html>
